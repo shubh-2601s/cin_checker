@@ -49,3 +49,63 @@
 2. **Primary `mca.gov.in` code table gap:** While `mca.gov.in` documents the 21-character CIN structure, `AAA-1234` LLPIN, and `F` + 5-digit FCRN, it does not publish a single public HTML page enumerating every legacy 3-letter type code (`FLC`, `GAP`, `GAT`, `ULL`, `ULT`) or legacy RoC sub-codes (`PN`, `TZ`, `LH`). Those details rely on secondary Indian compliance portals and MCA-derived registry data (confidence rated **Medium** where applicable).
 3. **`10,000`-line cap interpretation:** Should the 10,000-line cap count the first 10,000 **non-blank** entries or the first 10,000 **raw** lines (including blank lines)? Defaulting to **first 10,000 non-blank lines** (so blank separator lines from Excel don't waste budget) unless you prefer raw lines.
 4. **FLLPIN lookalike:** Foreign LLPs use an FLLPIN (via MCA Form 27), whose exact prefix pattern is less uniformly documented publicly than FCRN (`F0xxxx`); we have not added a separate FLLPIN lookalike matcher yet to avoid false guesses.
+
+
+---
+
+## Phase 1: Pure TypeScript Parsing Engine & Unit Tests
+
+### 1. What Was Built
+- Built the pure TypeScript CIN & LLPIN parsing, normalization, multi-fault validation, lookalike detection, duplicate tracking, and formula-safe CSV export engine inside `lib/` with zero React or DOM dependencies.
+- Configured TypeScript in `strict` mode (`noUncheckedIndexedAccess: true`) and Vitest (`vitest.config.ts`).
+- Wrote 24 unit test cases across 3 test files (`tests/unit/normalize.test.ts`, `tests/unit/parser.test.ts`, `tests/unit/csv.test.ts`) covering all 12 company types, all 45 state/RoC codes, year boundaries, unknown NIC codes, `L` + `PTC`/`OPC` warnings, multi-fault CIN lines, OCR character hints, `AAA1234` missing-hyphen suggestion, PAN/GSTIN/FCRN lookalikes, blank lines, duplicate line tracking, the 10,000-line processing cap, and spreadsheet CSV formula injection escaping.
+
+### 2. Files Changed & What Each Does
+- `package.json` & `package-lock.json`: Minimal Phase 1 Node/TypeScript/Vitest setup (`typescript`, `vitest`, `@types/node`).
+- `tsconfig.json`: Strict TypeScript configuration covering `lib/`, `tests/`, and `vitest.config.ts`.
+- `vitest.config.ts`: Vitest configuration running unit tests under `tests/unit/`.
+- `.gitignore`: Ignores `node_modules/`, build outputs, and test artifacts.
+- `lib/types.ts`: All strict interfaces (`ParsedLineResult`, `CinSegment`, `BatchParseResult`, `BatchSummary`, `NormalizationInfo`, `LineFault`, `LineWarning`, `LookalikeMatch`).
+- `lib/constants.ts`: Verified lookup tables for all 45 state/RoC codes, all 12 company types (including the `FLC` source-disagreement note and unified `GAP`/`GAT` labels), legacy hints (`UA`, `BH`, `MI`, `ME`, `MR`), and constants (`MIN_INCORPORATION_YEAR = 1850`, `DEFAULT_MAX_LINES = 10_000`, `NOT_PART_OF_LLPIN`).
+- `lib/ocrHints.ts`: Shared helper producing plain-language character confusion hints (e.g., `O` -> `0`, `1` -> `I or L`).
+- `lib/normalize.ts`: Line normalizer stripping invisible Unicode chars, normalizing exotic spaces, trimming, removing list prefixes (`1. `, `2) `, `(1) `, `- `, `• `, `* `), stripping surrounding Excel quotes and trailing commas/semicolons, uppercasing, and recording a human-readable change summary.
+- `lib/parser.ts`: `parseSingleLine` and `parseBatch` validating all 6 CIN segments independently (reporting all faults on a line), LLPIN rules (`AAA-1234` + missing hyphen `AAA1234`), PAN/GSTIN/FCRN lookalikes, `L` + `PTC`/`OPC` warnings, duplicate line tracking, blank-line skipping with preserved line numbers, and the 10,000 non-blank line cap.
+- `lib/csv.ts`: `escapeCsvCell` (neutralizing `=`, `+`, `-`, `@`, `\t`, `\r` formula triggers) and `resultsToCsv`.
+- `lib/index.ts`: Barrel export for the `lib/` engine.
+- `tests/unit/normalize.test.ts`, `tests/unit/parser.test.ts`, `tests/unit/csv.test.ts`: Vitest unit tests.
+
+### 3. Key Decisions & Why (Plain Language)
+- **Keep `lib/` 100% framework-free:** Putting zero React or browser APIs in `lib/` lets the engine run identically in Vitest, Node, or the browser, and guarantees fast, testable business logic.
+- **Evaluate all 6 CIN segments independently:** Instead of stopping at the first regex failure, slicing a 21-character candidate into its 6 segments lets us report every fault on that line *and* power the Phase 3 interactive 6-segment inspector even on invalid CINs.
+- **Separate `valid`, `warning`, `invalid` statuses from `duplicate` count:** A repeated valid CIN is still valid in format while also being flagged with `duplicateOfLine`, so `valid + warning + invalid` always equals total processed lines, and users can filter by "Duplicates" independently.
+- **Match `45` state/RoC codes accurately:** The brief's list contains 45 distinct codes (30 single-code states/UTs + multi-code variants for Chhattisgarh, Odisha, Telangana, Uttarakhand, merged DNH/DD, Ladakh, and Pune/Coimbatore RoCs), all accepted cleanly.
+- **Treat `""` or `,` (non-whitespace that becomes empty after punctuation removal) as an invalid line instead of skipping it silently:** True blank lines are skipped while preserving line numbers, whereas pasted empty quotes like `""` are surfaced so no real entry disappears silently.
+
+### 4. Checks Run & Real Output
+- **TypeScript strict check (`npm run typecheck`)**:
+  ```
+  > cin-llpin-checker@0.1.0 typecheck
+  > tsc --noEmit
+  (exit code 0, zero errors)
+  ```
+- **Vitest unit suite (`npm test`)**:
+  ```
+  RUN  v3.2.7 E:/cin checker
+
+  ✓ tests/unit/csv.test.ts (2 tests) 9ms
+  ✓ tests/unit/normalize.test.ts (5 tests) 12ms
+  ✓ tests/unit/parser.test.ts (17 tests) 156ms
+
+  Test Files  3 passed (3)
+       Tests  24 passed (24)
+    Start at  16:43:47
+    Duration  1.22s
+  ```
+
+### 5. What You Should Test / Review by Hand
+1. Review `lib/constants.ts` and `lib/parser.ts` error messages to confirm the wording feels crisp and natural for CAs, lawyers, and business owners.
+2. Check whether `parseSingleLine` returning `faults` for `L72900MH2020PTC123456` (warning) vs `L72900XX2020PTC123456` (invalid + warning) matches how you want mixed warning+error lines classified.
+
+### 6. Open Doubts
+1. **Unverified legacy state codes (`UA`, `BH`, `MI`, `ME`, `MR`):** Currently rejected with a helpful hint pointing to the accepted MCA code (`UT`/`UR`/`UK`, `BR`, `MZ`, `ML`, `MH`). Easy to flip to accepted/warning if any real-world client list requires them.
+2. **20- or 22-character near-CINs missing a character in the middle:** Right now, if a CIN has 20 chars because the 6-digit registration number has 5 digits, we explicitly say so; if a character was dropped in the middle (e.g., 1-letter state code), we currently report the length mismatch (`Found 20 characters; expected 21`) rather than guessing alignment.
