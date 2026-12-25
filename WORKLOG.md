@@ -335,3 +335,34 @@
 
 ### 6. Open Doubts
 1. **Desktop vs. live Vercel CDN LCP:** Local Windows `next start` served fonts/assets over loopback with Lighthouse's simulated mobile 4x throttling (`LCP 2.7 s`, Performance `92`); once deployed on Vercel's edge CDN with HTTP/2 & Brotli, real-world mobile LCP should improve further.
+
+---
+
+## Phase 6: Final Verification, Documentation & Deployment Guide
+
+### 1. What Was Built
+- Wrote comprehensive project documentation in `README.md` covering CIN (21-character 6-segment breakdown, all 12 company types including `FLC` disagreement and `GAP`/`GAT`, all 45 state/RoC codes), LLPIN (`AAA-1234` and non-encoded fields), normalization/lookalike/CSV-safety features, MCA & government sources, explicit limitations, local setup/test commands, and a live URL placeholder.
+- Ran the complete post-edit verification suite (`lint`, `typecheck`, `test`, `build`, `test:e2e`) and prepared step-by-step GitHub + Vercel deployment instructions.
+
+### 2. Files Changed & What Each Does
+- `README.md`: Complete developer and user documentation (formats, sources, limitations, local commands, and live deployment URL slot).
+- `WORKLOG.md`: Appended the Phase 6 report.
+
+### 3. Key Decisions & Why (Plain Language)
+- **Keep the Live Link marked as pending until your Vercel import:** Rather than inventing a URL, `README.md` includes a clearly marked slot to update with your live Vercel or `filesure.in` URL right after deployment.
+- **Zero server environment variables or build secrets needed:** Because the entire tool runs statically in the browser, Vercel deploys it with default Next.js settings and zero extra configuration.
+
+### 4. Checks Run & Real Output
+- **ESLint (`npm run lint`)**: `eslint .` exited with code `0` (0 errors, 0 warnings).
+- **Typecheck (`npm run typecheck`)**: `tsc --noEmit` exited with code `0`.
+- **Vitest Unit Tests (`npm test`)**: `Test Files 3 passed (3) | Tests 25 passed (25)` in `5.12s`.
+- **Next.js Production Build (`npm run build`)**: Compiled in `3.0s`, statically prerendered `/`, `/_not-found`, and `/icon.svg` (`exit code 0`).
+- **Playwright E2E (`npm run test:e2e`)**: `7 passed (40.5s)` (`[PERF 1,050 lines] UI: "Checked 1,050 lines in 7.1 ms"`, `[PERF 10,050 lines] UI: "Checked 10,000 lines in 44.8 ms"`).
+
+### 5. What You Should Test / Review by Hand
+1. Follow the step-by-step GitHub + Vercel deployment guide provided in this phase to publish the app and update the **Live Link** in `README.md`.
+2. Open the live Vercel URL on both a **laptop** and a **phone** over cellular/Wi-Fi and verify:
+   - Paste a mixed list from Excel/WhatsApp (auto-checks on paste), inspect all 6 segments of a CIN by tapping/hovering, check `AAB-1234` (`"Not part of an LLPIN"`), filter by `"Warnings"`/`"Invalid"`, toggle `"Show problems first"`, upload a `.txt`/`.csv`, test `"Copy results"` and `"Download CSV"` (with a `=1+1` row), and verify zero horizontal scrolling on your phone.
+
+### 6. Open Doubts
+1. **Live production URL test:** Cannot be executed from this workspace until you push the repository to your GitHub account and import it into Vercel.
