@@ -109,3 +109,46 @@
 ### 6. Open Doubts
 1. **Unverified legacy state codes (`UA`, `BH`, `MI`, `ME`, `MR`):** Currently rejected with a helpful hint pointing to the accepted MCA code (`UT`/`UR`/`UK`, `BR`, `MZ`, `ML`, `MH`). Easy to flip to accepted/warning if any real-world client list requires them.
 2. **20- or 22-character near-CINs missing a character in the middle:** Right now, if a CIN has 20 chars because the 6-digit registration number has 5 digits, we explicitly say so; if a character was dropped in the middle (e.g., 1-letter state code), we currently report the length mismatch (`Found 20 characters; expected 21`) rather than guessing alignment.
+
+---
+
+## Phase 2: Design Plan & Wireframes (No UI Code)
+
+### 1. What Was Built
+- Authored the complete visual design system, color and typography tokens (`IBM Plex Sans` + `IBM Plex Mono`), `8px` spacing grid, `44px` minimum mobile tap-target rules, interactive 6-segment CIN inspector specification, responsive `1440px` table / `375px` stacked-card wireframes for all 6 states, and exact interface copy in `docs/design-plan.md`.
+- Confirmed zero UI code was written during Phase 2.
+
+### 2. Files Changed & What Each Does
+- `docs/design-plan.md`: Design tokens, accessible contrast table, font scale, 6-segment CIN inspector interaction spec, desktop (`1440px`) and mobile (`375px`) wireframes across all 6 required states (Empty, All Wrong, Mixed, 1,000+ lines, 10,000+ lines, One Very Long Line), and exact UI copy inventory.
+- `WORKLOG.md`: Appended the Phase 2 report.
+
+### 3. Key Decisions & Why (Plain Language)
+- **Paginate at 50 rows per page for 1,000+ lines instead of complex virtual scrolling:** Pagination keeps native browser `Ctrl+F`, keyboard Tab navigation, mobile scroll smoothness, and screen-reader announcements predictable without needing extra dependencies.
+- **Restrained neutral cards with crisp badges for "all wrong" input:** Instead of turning every card bright red (which overwhelms first-time users), errors stay on crisp `#FFFFFF` surfaces with a `#B42318` badge, icon, and plain-language fault list.
+- **Auto-select the first faulty/warning segment inside invalid CINs:** When a user expands a broken CIN, the 6-segment inspector immediately highlights where the error occurred so they don't have to guess which chip to tap first.
+- **16px minimum input font size & 44px tap targets:** Prevents mobile Safari auto-zoom when tapping the textarea and ensures comfortable thumb interaction on phones.
+- **Wrap + truncate long lines (> 48 chars) with a reveal toggle:** Prevents a single 500-character pasted row from breaking the table or causing horizontal scrolling on a 375px phone screen.
+
+### 4. Checks Run & Real Output
+- **Workspace & design document check** (`(Get-Content "docs/design-plan.md").Count; Get-ChildItem -Name`):
+  ```
+  343
+  docs
+  lib
+  node_modules
+  tests
+  .gitignore
+  package-lock.json
+  package.json
+  tsconfig.json
+  vitest.config.ts
+  WORKLOG.md
+  ```
+  Confirmed `docs/design-plan.md` is 343 lines and no UI/Next.js files exist yet.
+
+### 5. What You Should Test / Review by Hand
+1. Review `docs/design-plan.md` wireframes for `1440px` and `375px` across all 6 states.
+2. Confirm the `50 rows per page` pagination choice and exact interface copy before moving on.
+
+### 6. Open Doubts
+1. **Default expansion on desktop mixed lists:** Expanding only the first problem row (or keeping all rows collapsed until clicked, with inline summary on the row) keeps the 1440px table compact; we'll inspect both at 1440px in Phase 3 screenshots and refine if needed.
