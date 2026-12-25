@@ -65,3 +65,37 @@ export function resultsToCsv(results: ParsedLineResult[]): string {
 
   return lines.join('\r\n');
 }
+
+function summarizeRowForCopy(row: ParsedLineResult): string {
+  if (row.status === 'valid' && row.decoded) {
+    if (row.kind === 'LLPIN') {
+      return 'Limited Liability Partnership (no state, year, or listing encoded)';
+    }
+    return `${row.decoded.stateOrRoc} | ${row.decoded.yearOfIncorporation} | ${row.decoded.companyType}`;
+  }
+
+  const notes = [
+    ...row.warnings.map((w) => w.message),
+    ...row.faults.map((f) => f.message),
+  ];
+  return notes.join(' | ') || 'Invalid';
+}
+
+/**
+ * Formats parsed results as clean tab-separated text for clipboard copy.
+ */
+export function resultsToClipboardText(results: ParsedLineResult[]): string {
+  const header = ['Line', 'Identifier', 'Type', 'Status', 'Duplicate', 'Details'].join('\t');
+  const rows = results.map((row) =>
+    [
+      row.lineNumber,
+      row.normalized || row.raw,
+      row.kind,
+      row.status.toUpperCase(),
+      row.duplicateOfLine !== null ? `Duplicate of line ${row.duplicateOfLine}` : '-',
+      summarizeRowForCopy(row),
+    ].join('\t')
+  );
+
+  return [header, ...rows].join('\n');
+}

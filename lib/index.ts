@@ -7,7 +7,7 @@ export {
   NOT_PART_OF_LLPIN,
   STATE_CODES,
 } from './constants';
-export { escapeCsvCell, resultsToCsv } from './csv';
+export { escapeCsvCell, resultsToClipboardText, resultsToCsv } from './csv';
 export { normalizeLine } from './normalize';
 export { parseBatch, parseSingleLine } from './parser';
 export type {

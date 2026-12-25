@@ -225,3 +225,67 @@
 ### 6. Open Doubts
 1. **Default expanded row choice:** Currently the workspace auto-expands the first CIN with a warning/error (or first CIN) so a first-time user sees the 6-segment breakdown immediately. Let me know if you prefer all rows collapsed by default or expanding the first row regardless of type.
 2. **Duplicate DOM nodes for responsive table vs cards:** `ResultsTable` (`hidden md:block`) and `ResultsCards` (`md:hidden`) both remain mounted so SSR has zero flicker; in Phase 4 (when we add `50`-row pagination for 1,000+ lines), keeping each page at 50 items caps DOM size comfortably, and we'll ensure Playwright tests target visible elements cleanly.
+
+---
+
+## Phase 4: Edge States, Extras & Playwright E2E Verification
+
+### 1. What Was Built
+- Completed all 6 required UI states and every requested extra feature in `components/CheckerWorkspace.tsx` and supporting files:
+  - **Clickable Summary Filters (`All`, `Valid`, `Warnings`, `Invalid`, `Duplicates`):** Filter counts act as accessible toggle buttons (`aria-pressed`), with an empty-filter fallback state (`"Show all N results"`).
+  - **`"Show problems first"` Toggle:** Sorts `Invalid -> Warning -> Valid` while preserving original line numbers within each tier.
+  - **50-Row Pagination (`components/PaginationBar.tsx`):** Keeps `1,000+` and `10,000`-line batches fast and responsive with `Previous`/`Next` navigation and item range counts.
+  - **`.txt` / `.csv` Upload:** Reads files locally via `File.text()` (20 MB safety guard), auto-validates immediately, and reports filename + line count.
+  - **`"Copy results"` (`lib/csv.ts` `resultsToClipboardText`):** Copies clean tab-separated summary rows to clipboard with `"Copied"` feedback.
+  - **`"Download CSV"` (`lib/csv.ts` `resultsToCsv`):** Exports formula-safe CSV (escaping `=`, `+`, `-`, `@`, `\t`, `\r` with leading `'`) with UTF-8 BOM for Excel.
+  - **Clear with Undo:** Saves cleared text + line count in an undo banner (`"Cleared N lines."` + `"Undo"`), restoring input and results in one click.
+  - **O(1) Textarea Row Sizing:** Replaced full-input `split()` on every keystroke with a capped 10-line scanner (`getTextareaRows`) so typing or pasting 10,000+ lines stays responsive.
+- Built and ran a 6-test Playwright end-to-end suite (`playwright.config.ts`, `tests/e2e/checker.spec.ts`) covering Empty, All Wrong, Mixed + Extras, One Very Long Line (375px mobile), `1,050`-line batch, and `10,050`-line batch with measured timings.
+
+### 2. Files Changed & What Each Does
+- `lib/csv.ts` & `lib/index.ts`: Added `resultsToClipboardText` for clean TSV clipboard export.
+- `tests/unit/csv.test.ts`: Added unit test for `resultsToClipboardText`.
+- `components/Icons.tsx`: Added `UploadIcon`, `CopyIcon`, `DownloadIcon`, `UndoIcon` SVGs.
+- `components/PaginationBar.tsx`: Accessible pagination controls (`Previous` / `Next` with `>= 44px` tap targets).
+- `components/CheckerWorkspace.tsx`: Added filter pills, `"Show problems first"` sorting, pagination, `.txt`/`.csv` upload, `"Copy results"`, `"Download CSV"`, Clear with Undo, and `getTextareaRows` optimization.
+- `package.json` & `package-lock.json`: Added `@playwright/test` and `"test:e2e": "playwright test"`.
+- `playwright.config.ts` & `tests/e2e/checker.spec.ts`: Playwright E2E configuration and 6 end-to-end tests.
+
+### 3. Key Decisions & Why (Plain Language)
+- **Export filtered results on Copy & CSV:** When a user filters down to `"Invalid"` or `"Warnings"`, copying or downloading exports what they filtered to, matching user expectations.
+- **Prefix UTF-8 BOM (`\uFEFF`) on downloaded CSV:** Microsoft Excel on Windows mangles en-dashes (`–`) unless UTF-8 CSVs carry a BOM.
+- **Stop newline counting at 10 lines for textarea auto-sizing:** Scanning only the first 10 newlines prevents O(N) string splitting on every keystroke when 10,000+ lines are loaded.
+- **Test `10,050`-line input via file upload in Playwright:** Simulates real bulk usage while keeping E2E runtime fast (`2.5s`), because Playwright's `.fill()` simulates slow character/DOM serialization on 220 KB strings.
+
+### 4. Checks Run & Real Output
+- **Typecheck (`npm run typecheck`)**: `tsc --noEmit` exited with code `0`.
+- **ESLint (`npm run lint`)**: `eslint .` exited with code `0` (0 errors, 0 warnings).
+- **Vitest (`npm test`)**:
+  ```
+  Test Files  3 passed (3)
+       Tests  25 passed (25)
+    Duration  1.78s
+  ```
+- **Next.js Production Build (`npm run build`)**: Compiled cleanly and statically prerendered `/` (`exit code 0`).
+- **Playwright E2E Suite (`npm run test:e2e`)**:
+  ```
+  Running 6 tests using 1 worker
+    ok 1 State 1: Empty state shows what to paste and loads CIN and LLPIN examples in one click (2.6s)
+    ok 2 State 2: All wrong or random text shows calm guidance without crashing (976ms)
+    ok 3 State 3 & Extras: Mixed filters, Show problems first, 6-segment tap, upload, copy, and formula-safe CSV (2.1s)
+    ok 4 State 6: One very long line wraps safely with no horizontal overflow on 375px mobile (949ms)
+  [PERF 1,050 lines] UI: "Checked 1,050 lines in 7 ms", Wall E2E: 426 ms
+    ok 5 State 4: 1,000+ lines stay responsive, paginate cleanly, and report timing (5.8s)
+  [PERF 10,050 lines] UI: "Checked 10,000 lines in 39.4 ms", Wall E2E: 1756 ms
+    ok 6 State 5: Over 10,000 lines processes first 10,000, explains limit, and reports timing (2.5s)
+
+    6 passed (22.5s)
+  ```
+
+### 5. What You Should Test / Review by Hand
+1. Upload a real `.csv` or `.txt` export from MCA/Excel using `"Upload .txt / .csv"`.
+2. Toggle `"Warnings"`, `"Invalid"`, `"Duplicates"`, and `"Show problems first"`, then click `"Download CSV"` and open it in Excel/Sheets (including a test row starting with `=1+1` to confirm it renders as text `'=1+1` and never executes).
+3. Click `"Clear"` and `"Undo"` to confirm your full batch restores immediately.
+
+### 6. Open Doubts
+1. **Multi-column CSV uploads:** Currently `.csv` upload feeds each line into the line-by-line normalizer (ideal for 1-column CSV exports, which strip quotes and trailing commas). If a user uploads a multi-column CSV (`Company Name,CIN`), the entire row is treated as one identifier and flagged invalid. Adding a column extractor wasn't in the brief ("one per line"), so keeping 1-line-per-entry avoids guessing which column is the ID.

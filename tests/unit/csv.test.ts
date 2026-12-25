@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { escapeCsvCell, parseBatch, resultsToCsv } from '../../lib';
+import { escapeCsvCell, parseBatch, resultsToClipboardText, resultsToCsv } from '../../lib';
 
 describe('CSV formula escaping and export', () => {
   it('prefixes spreadsheet formula triggers (=, +, -, @, tab, CR) with a single quote', () => {
@@ -20,5 +20,15 @@ describe('CSV formula escaping and export', () => {
     expect(lines).toHaveLength(3);
     expect(lines[1]).toContain(`"'=CMD()"`);
     expect(lines[2]).toContain('L17110MH1973PLC019786');
+  });
+
+  it('formats readable tab-separated text for clipboard copy', () => {
+    const batch = parseBatch('L17110MH1973PLC019786\nAAB-1234', { currentYear: 2026 });
+    const text = resultsToClipboardText(batch.results);
+    const lines = text.split('\n');
+    expect(lines).toHaveLength(3);
+    expect(lines[0]).toBe('Line\tIdentifier\tType\tStatus\tDuplicate\tDetails');
+    expect(lines[1]).toContain('L17110MH1973PLC019786\tCIN\tVALID');
+    expect(lines[2]).toContain('AAB-1234\tLLPIN\tVALID');
   });
 });
