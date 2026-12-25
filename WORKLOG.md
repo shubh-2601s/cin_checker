@@ -152,3 +152,76 @@
 
 ### 6. Open Doubts
 1. **Default expansion on desktop mixed lists:** Expanding only the first problem row (or keeping all rows collapsed until clicked, with inline summary on the row) keeps the 1440px table compact; we'll inspect both at 1440px in Phase 3 screenshots and refine if needed.
+
+---
+
+## Phase 3: Core UI Implementation & Visual Verification
+
+### 1. What Was Built
+- Scaffolded Next.js `16.5.3` (App Router) with strict TypeScript, Tailwind CSS v4 (`@tailwindcss/postcss`), ESLint (`eslint-config-next`), and `next/font/google` (`IBM Plex Sans` and `IBM Plex Mono`).
+- Built the complete Core UI connected directly to `lib/parseBatch` in the browser (no database, no API routes, no login, zero third-party UI or state libraries):
+  - **First-screen workspace (`app/page.tsx`, `components/CheckerWorkspace.tsx`):** `filesure.in` header with `"Runs in your browser"` privacy pill, `<h1>CIN & LLPIN Checker</h1>`, one-line explanation, `16px` monospace textarea with instant auto-check on paste, `"Check identifiers"`, `"Try an example"`, `"Clear"`, and an Empty state (`"What you can paste"`) with one-click `"Load CIN example"` and `"Load LLPIN example"`.
+  - **Summary & Disclaimer:** Displays Total, Valid, Warnings, Invalid, Duplicate counts, processing time (`ms`), over-10,000 limit notice, calm all-wrong guidance, and the format-only disclaimer right above results.
+  - **Responsive Results (`components/ResultsTable.tsx`, `components/ResultsCards.tsx`):** Expandable ledger table on `768px`+ / `1440px` and stacked cards (`>= 44px` tap targets, zero horizontal scroll) on `375px` phones.
+  - **Interactive 6-Segment CIN Inspector (`components/CinSegmentInspector.tsx`) & LLPIN Detail (`components/LlpinDetail.tsx`):** Hovering, focusing, or tapping any of the 6 CIN segments highlights its meaning or exact fault; LLPIN rows explicitly show `"Not part of an LLPIN"` for state, year, listing status, and NIC code.
+- Captured browser screenshots at `375px`, `768px`, and `1440px`, visually identified 4 layout weaknesses, and fixed all 4 before re-verifying.
+
+### 2. Files Changed & What Each Does
+- `package.json`, `package-lock.json`, `tsconfig.json`: Added Next.js 16, React 19, Tailwind CSS v4, ESLint, and Playwright; updated TypeScript config for App Router (`jsx: "react-jsx"`, `@/*` path alias).
+- `next.config.ts`, `postcss.config.mjs`, `eslint.config.mjs`: Next.js, Tailwind PostCSS, and flat ESLint configurations.
+- `app/layout.tsx`, `app/globals.css`, `app/page.tsx`: Loads `IBM Plex Sans` & `IBM Plex Mono`, enforces light theme (`#FFFFFF` background, `#14213D` ink), and renders the first-screen tool layout.
+- `components/Icons.tsx`: Crisp inline SVG icons (zero emojis).
+- `components/StatusBadge.tsx`: Accessible color + icon + label badges (`Valid`, `Warning`, `Invalid`, `Duplicate of line N`).
+- `components/CinSegmentInspector.tsx`: Interactive 6-segment CIN breakdown with hover/focus/tap inspection, warning banner, and 6-card reference grid.
+- `components/LlpinDetail.tsx`: LLPIN visual split and explicit `"Not part of an LLPIN"` fields.
+- `components/ResultDetailPanel.tsx`: Shared detail view showing normalization changes, segment inspector / LLPIN detail / lookalike or fault list, suggested LLPIN fix (`AAA-1234`), and collapsible long-input preview.
+- `components/ResultsTable.tsx` & `components/ResultsCards.tsx`: Desktop/tablet expandable table and mobile stacked cards.
+- `components/CheckerWorkspace.tsx`: Client state connecting textarea, paste auto-check, examples, summary bar, and results views.
+
+### 3. Key Decisions & Why (Plain Language)
+- **What looked weak in initial screenshots & what we fixed:**
+  1. *Wrapped 21-character CINs in `768px`/`1440px` table cells:* Added `min-w-[215px]` (`235px` on `lg`) and `whitespace-nowrap` for identifiers `<= 24` chars so standard CINs/LLPINs stay on a single scannable line while ultra-long strings still wrap safely.
+  2. *Wrapped `"Duplicate of line 1"` pill at `768px`:* Added `min-w-[140px]` (`165px` on `lg`) to the Status column and `whitespace-nowrap` on status chips so badges never split mid-phrase.
+  3. *Redundant warning text + cramped mobile Clear button at `375px`:* Balanced `"Try an example"` and `"Clear"` into a clean 2-column grid on mobile, auto-sized the textarea up to 10 rows so pasted examples aren't half-clipped, and hid the mobile card's quick summary once expanded so details aren't repeated.
+- **No external state or UI libraries:** React state + `useMemo` around the pure `lib/parseBatch` engine keeps bundle size minimal and avoids unnecessary complexity.
+- **CSS-responsive table vs cards (`hidden md:block` / `md:hidden`):** Prevents SSR hydration flicker between server HTML and client viewport width while preserving tailored layouts for phone and laptop.
+
+### 4. Checks Run & Real Output
+- **Typecheck (`npm run typecheck`)**:
+  ```
+  > tsc --noEmit (exit code 0, zero errors)
+  ```
+- **ESLint (`npm run lint`)**:
+  ```
+  > eslint . (exit code 0, zero errors, zero warnings)
+  ```
+- **Vitest (`npm test`)**:
+  ```
+  Test Files  3 passed (3)
+       Tests  24 passed (24)
+    Duration  2.25s
+  ```
+- **Production Build (`npm run build`)**:
+  ```
+  ▲ Next.js 16.5.3 (Turbopack)
+  ✓ Compiled successfully in 3.4s
+  ✓ Generating static pages using 3 workers (3/3) in 433ms
+  Route (app): ○ / (Static)
+  ```
+- **Playwright Multi-Viewport Screenshot & Horizontal Overflow Check (`375px`, `768px`, `1440px`, Empty & Mixed)**:
+  ```json
+  {"viewport":"375","emptyOverflow":{"scrollWidth":375,"innerWidth":375},"mixedOverflow":{"scrollWidth":375,"innerWidth":375}}
+  {"viewport":"768","emptyOverflow":{"scrollWidth":768,"innerWidth":768},"mixedOverflow":{"scrollWidth":768,"innerWidth":768}}
+  {"viewport":"1440","emptyOverflow":{"scrollWidth":1440,"innerWidth":1440},"mixedOverflow":{"scrollWidth":1440,"innerWidth":1440}}
+  ```
+  Visually inspected all 6 rendered screenshots (`empty` and `mixed` at `375px`, `768px`, and `1440px`).
+
+### 5. What You Should Test / Review by Hand
+1. Run `npm run dev` and open `http://localhost:3000` on your laptop and phone (or DevTools device mode):
+   - Verify pasting a list from Excel/WhatsApp triggers checking automatically without clicking `"Check identifiers"`.
+   - Click/hover across the 6 segments of an expanded CIN (try both `L72900MH2020PTC123456` and `X1711ZXX19O3XYZ01978A`) and verify the readout updates clearly.
+   - Verify `AAB-1234` displays `"Not part of an LLPIN"` for state, year, listing status, and NIC code.
+
+### 6. Open Doubts
+1. **Default expanded row choice:** Currently the workspace auto-expands the first CIN with a warning/error (or first CIN) so a first-time user sees the 6-segment breakdown immediately. Let me know if you prefer all rows collapsed by default or expanding the first row regardless of type.
+2. **Duplicate DOM nodes for responsive table vs cards:** `ResultsTable` (`hidden md:block`) and `ResultsCards` (`md:hidden`) both remain mounted so SSR has zero flicker; in Phase 4 (when we add `50`-row pagination for 1,000+ lines), keeping each page at 50 items caps DOM size comfortably, and we'll ensure Playwright tests target visible elements cleanly.
