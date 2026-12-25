@@ -289,3 +289,49 @@
 
 ### 6. Open Doubts
 1. **Multi-column CSV uploads:** Currently `.csv` upload feeds each line into the line-by-line normalizer (ideal for 1-column CSV exports, which strip quotes and trailing commas). If a user uploads a multi-column CSV (`Company Name,CIN`), the entire row is treated as one identifier and flagged invalid. Adding a column extractor wasn't in the brief ("one per line"), so keeping 1-line-per-entry avoids guessing which column is the ID.
+
+---
+
+## Phase 5: Quality, Accessibility & Lighthouse Audit
+
+### 1. What Was Built
+- Polished keyboard navigation, visible focus rings (`focus-visible:ring-2 focus-visible:ring-[#1D4ED8]`), screen-reader semantics, color contrast, reduced-motion support, page metadata, and mobile performance:
+  - **Landmark & Hidden Input Fix:** Separated `<header>` and `<main id="main-content">` cleanly in `app/page.tsx`, and changed the hidden file `<input>` in `components/CheckerWorkspace.tsx` from `sr-only` to `hidden` + `tabIndex={-1}` + `aria-hidden="true"` so keyboard users don't hit an invisible Tab stop before the `"Upload .txt / .csv"` button.
+  - **ARIA & Screen-Reader Clarity:** Added explicit `aria-label` descriptions to each 6-segment CIN button (including invalid/warning state), `aria-live="polite"` on the segment readout panel and timing summary, and `<caption className="sr-only">` to the desktop results table.
+  - **Reduced Motion:** Added `@media (prefers-reduced-motion: reduce)` in `app/globals.css` disabling transitions/animations cleanly.
+  - **Metadata & Favicon:** Added `app/icon.svg` (zero `/favicon.ico` 404 errors) and expanded Open Graph, `robots`, `keywords`, and `Viewport` exports in `app/layout.tsx`.
+  - **Initial Load Optimization:** Extracted `components/ResultsSection.tsx` and loaded it via `next/dynamic` (`ssr: false`) so initial mobile hydration stays lean (raising Lighthouse mobile Performance from 88 to **92**).
+- Added a keyboard + reduced-motion Playwright test (`Phase 5 Quality`) and ran a real Lighthouse mobile audit against the production build.
+
+### 2. Files Changed & What Each Does
+- `app/icon.svg`: Vector favicon matching `#14213D` ink.
+- `app/layout.tsx`: Full SEO/OpenGraph metadata and `Viewport` configuration.
+- `app/globals.css`: Added `prefers-reduced-motion: reduce` rule.
+- `app/page.tsx`: Clean `<header>` + `<main id="main-content">` landmark separation.
+- `components/ResultsSection.tsx` & `components/CheckerWorkspace.tsx`: Code-split results section for lean first-load hydration and removed invisible file-input Tab stop.
+- `components/CinSegmentInspector.tsx`, `components/ResultsTable.tsx`, `components/ResultsCards.tsx`, `components/PaginationBar.tsx`: Refined `focus-visible` rings, `aria-label`s, `aria-live` readout, and table `<caption>`.
+- `tests/e2e/checker.spec.ts`: Added keyboard Tab + reduced-motion E2E test.
+
+### 3. Key Decisions & Why (Plain Language)
+- **Use `hidden` + `tabIndex={-1}` on `<input type="file">`:** Because a custom styled `"Upload .txt / .csv"` button already handles clicks and keyboard activation, leaving the native `<input>` in the Tab order created a confusing invisible focus stop.
+- **Lazy-load `ResultsSection` via `next/dynamic`:** First-time visitors always land on the empty input screen; splitting out the results table/cards/CSV export chunk lowered mobile Total Blocking Time from `356 ms` to `230 ms` and pushed Lighthouse mobile Performance from `88` to `92`.
+- **Keep `focus-visible` rings instead of `focus` rings on buttons:** Mouse/touch taps don't leave persistent blue boxes on buttons, while keyboard `Tab` users get high-contrast focus outlines everywhere.
+
+### 4. Checks Run & Real Output
+- **Typecheck (`npm run typecheck`)**: `tsc --noEmit` exited with code `0`.
+- **ESLint (`npm run lint`)**: `eslint .` exited with code `0` (0 errors, 0 warnings).
+- **Vitest (`npm test`)**: `Test Files 3 passed (3) | Tests 25 passed (25)` in `1.81s`.
+- **Next.js Production Build (`npm run build`)**: Compiled cleanly and prerendered `/`, `/_not-found`, `/icon.svg`.
+- **Playwright E2E Suite (`npm run test:e2e`)**: `7 passed (46.3s)` (including keyboard Tab + reduced-motion test; `[PERF 1,050 lines] UI: "Checked 1,050 lines in 10.6 ms"`, `[PERF 10,050 lines] UI: "Checked 10,000 lines in 71.9 ms"`).
+- **Lighthouse Mobile Audit** (`lighthouse http://127.0.0.1:3109 --only-categories=performance,accessibility,best-practices,seo` against production `next start`):
+  ```json
+  {"performance":92,"accessibility":100,"bestPractices":100,"seo":100}
+  ```
+  Key mobile metrics: `TBT: 230 ms`, `LCP: 2.7 s`, `CLS: 0`.
+
+### 5. What You Should Test / Review by Hand
+1. Navigate the whole page using only `Tab`, `Shift+Tab`, `Enter`, and `Space` — confirm every interactive element has a clear blue focus ring and zero invisible stops.
+2. Enable "Reduce motion" in OS settings and confirm chevron/button transitions disable cleanly.
+
+### 6. Open Doubts
+1. **Desktop vs. live Vercel CDN LCP:** Local Windows `next start` served fonts/assets over loopback with Lighthouse's simulated mobile 4x throttling (`LCP 2.7 s`, Performance `92`); once deployed on Vercel's edge CDN with HTTP/2 & Brotli, real-world mobile LCP should improve further.

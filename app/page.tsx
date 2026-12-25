@@ -3,7 +3,7 @@ import { ShieldIcon } from '@/components/Icons';
 
 export default function HomePage() {
   return (
-    <main className="mx-auto w-full max-w-[1120px] px-4 py-6 sm:px-6 md:py-10 lg:px-8">
+    <div className="mx-auto w-full max-w-[1120px] px-4 py-6 sm:px-6 md:py-10 lg:px-8">
       <header className="mb-6 border-b border-[#D9DEE8] pb-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-semibold tracking-wide text-[#475569]">
@@ -24,8 +24,9 @@ export default function HomePage() {
         </p>
       </header>
 
-      <CheckerWorkspace />
-    </main>
+      <main id="main-content">
+        <CheckerWorkspace />
+      </main>
+    </div>
   );
 }
-

@@ -177,5 +177,27 @@ test.describe('CIN & LLPIN Checker - Phase 4 E2E', () => {
     const timingText = await page.locator('text=/Checked 10,000 lines in .* ms/').innerText();
     console.log(`[PERF 10,050 lines] UI: "${timingText}", Wall E2E: ${wallMs} ms`);
   });
+
+  test('Phase 5 Quality: Keyboard navigation, ARIA labels, metadata, and reduced motion', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+
+    await expect(page).toHaveTitle('CIN & LLPIN Checker | filesure.in');
+
+    // Keyboard Tab from textarea -> Check -> Try an example -> Space/Enter activates it
+    await page.getByLabel('Identifiers (one per line)').focus();
+    await page.keyboard.press('Tab'); // Check identifiers
+    await page.keyboard.press('Tab'); // Try an example
+    await page.keyboard.press('Enter');
+
+    await expect(page.getByRole('button', { name: /All\s+7/ })).toBeVisible();
+
+    // Focus a 6-segment button by keyboard and verify readout updates
+    const stateSeg = page.getByRole('button', { name: /State or RoC, Positions 7–8: MH/ });
+    await stateSeg.focus();
+    await expect(page.locator('text=Maharashtra (MH) >> visible=true').first()).toBeVisible();
+  });
 });
 

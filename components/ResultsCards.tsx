@@ -94,7 +94,7 @@ export function ResultsCards({
               type="button"
               onClick={() => onToggleExpand(row.lineNumber)}
               aria-expanded={isExpanded}
-              className="mt-3 flex min-h-[44px] w-full items-center justify-between rounded-md border border-[#D9DEE8] bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#14213D] hover:bg-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+              className="mt-3 flex min-h-[44px] w-full items-center justify-between rounded-md border border-[#D9DEE8] bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#14213D] hover:bg-[#F1F5F9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
             >
               <span>
                 {isExpanded

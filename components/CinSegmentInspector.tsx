@@ -65,7 +65,10 @@ export function CinSegmentInspector({ segments, warnings }: CinSegmentInspectorP
                 onMouseEnter={() => setSelectedIndex(idx)}
                 onFocus={() => setSelectedIndex(idx)}
                 aria-pressed={isSelected}
-                className={`group flex min-h-[44px] min-w-[60px] flex-col items-center justify-center rounded-md border px-2.5 py-1.5 text-center transition-colors focus:outline-none ${chipClasses} ${selectedClasses}`}
+                aria-label={`${seg.label}, ${seg.positionLabel}: ${seg.value}${
+                  isFault ? ', invalid' : isWarn ? ', warning' : ''
+                }`}
+                className={`group flex min-h-[44px] min-w-[60px] flex-col items-center justify-center rounded-md border px-2.5 py-1.5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-1 ${chipClasses} ${selectedClasses}`}
               >
                 <span className="inline-flex items-center gap-1 font-mono text-[15px] font-semibold leading-5 tracking-wide">
                   <span>{seg.value}</span>
@@ -83,6 +86,7 @@ export function CinSegmentInspector({ segments, warnings }: CinSegmentInspectorP
 
       {/* Interactive readout panel for the focused/selected segment */}
       <div
+        aria-live="polite"
         className={`rounded-md border p-3.5 ${
           !activeSegment.isValid
             ? 'border-[#FECACA] bg-[#FEF2F2]'

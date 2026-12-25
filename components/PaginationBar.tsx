@@ -37,7 +37,7 @@ export function PaginationBar({
           type="button"
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage <= 1}
-          className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-md border border-[#D9DEE8] bg-white px-4 py-2 text-xs font-semibold text-[#14213D] transition-colors hover:bg-[#F1F5F9] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-initial"
+          className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-md border border-[#D9DEE8] bg-white px-4 py-2 text-xs font-semibold text-[#14213D] transition-colors hover:bg-[#F1F5F9] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] sm:flex-initial"
         >
           Previous
         </button>
@@ -46,7 +46,7 @@ export function PaginationBar({
           type="button"
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage >= totalPages}
-          className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-md border border-[#D9DEE8] bg-white px-4 py-2 text-xs font-semibold text-[#14213D] transition-colors hover:bg-[#F1F5F9] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-initial"
+          className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-md border border-[#D9DEE8] bg-white px-4 py-2 text-xs font-semibold text-[#14213D] transition-colors hover:bg-[#F1F5F9] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] sm:flex-initial"
         >
           Next
         </button>

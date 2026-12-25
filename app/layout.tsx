@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { IBM_Plex_Mono, IBM_Plex_Sans } from 'next/font/google';
 import './globals.css';
 
@@ -19,7 +19,33 @@ const ibmPlexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   title: 'CIN & LLPIN Checker | filesure.in',
   description:
-    'Validate Indian CINs and LLPINs in bulk and decode every segment instantly in your browser. Data never leaves your device.',
+    'Validate Indian CINs and LLPINs in bulk and decode every segment instantly in your browser. Pasted data never leaves your device.',
+  applicationName: 'CIN & LLPIN Checker',
+  keywords: [
+    'CIN checker',
+    'LLPIN checker',
+    'Corporate Identity Number India',
+    'MCA CIN validator',
+    'filesure',
+  ],
+  openGraph: {
+    title: 'CIN & LLPIN Checker | filesure.in',
+    description:
+      'Validate Indian CINs and LLPINs in bulk and decode every segment in your browser. Data never leaves your device.',
+    type: 'website',
+    locale: 'en_IN',
+    siteName: 'filesure.in',
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#FFFFFF',
 };
 
 export default function RootLayout({
@@ -35,4 +61,3 @@ export default function RootLayout({
     </html>
   );
 }
-

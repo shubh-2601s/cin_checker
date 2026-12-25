@@ -75,6 +75,7 @@ export function ResultsTable({
   return (
     <div className="hidden overflow-hidden rounded-lg border border-[#D9DEE8] bg-white md:block">
       <table className="w-full border-collapse text-left">
+        <caption className="sr-only">Checked CIN and LLPIN results</caption>
         <thead>
           <tr className="border-b border-[#D9DEE8] bg-[#F8FAFC] text-xs font-semibold text-[#475569]">
             <th scope="col" className="w-14 px-4 py-3">
@@ -137,7 +138,7 @@ export function ResultsTable({
                       }}
                       aria-expanded={isExpanded}
                       aria-label={`${isExpanded ? 'Collapse' : 'Inspect'} line ${row.lineNumber}`}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-[#475569] hover:bg-[#F1F5F9] hover:text-[#14213D] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-[#475569] hover:bg-[#F1F5F9] hover:text-[#14213D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
                     >
                       <ChevronDownIcon
                         className={`h-4 w-4 transition-transform ${
